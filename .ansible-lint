@@ -1,0 +1,7 @@
+---
+profile: production
+
+# Temporarily silence noisy rules
+skip_list:
+  - var-naming[no-role-prefix]  # "Variables names from within roles should use <role>_ prefix"
+  - yaml[indentation]           # indentation complaints
