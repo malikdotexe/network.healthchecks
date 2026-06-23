@@ -5,9 +5,9 @@
     reachable_ips: []
 
 - name: Ping targets from EOS device
-  arista.eos.eos_ping:
-    dest: "{{ item }}"
-    count: "{{ count | default(2) }}"
+  arista.eos.eos_command:
+    commands:
+      - "ping {{ item }} repeat {{ count | default(2) }}"
   register: ping_result
   loop: "{{ ip_targets }}"
   ignore_errors: true
@@ -15,11 +15,19 @@
 - name: Collect unreachable IPs (EOS)
   ansible.builtin.set_fact:
     unreachable_ips: "{{ unreachable_ips + [item.item] }}"
-  when: item.failed
+  when: >-
+    item.failed
+    or (' 0% packet loss' not in (item.stdout | default(['']) | first))
   loop: "{{ ping_result.results }}"
+  loop_control:
+    label: "{{ item.item }}"
 
 - name: Collect reachable IPs (EOS)
   ansible.builtin.set_fact:
     reachable_ips: "{{ reachable_ips + [item.item] }}"
-  when: not item.failed
+  when: >-
+    not item.failed
+    and (' 0% packet loss' in (item.stdout | default(['']) | first))
   loop: "{{ ping_result.results }}"
+  loop_control:
+    label: "{{ item.item }}"
